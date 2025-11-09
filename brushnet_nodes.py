@@ -430,7 +430,7 @@ class BlendInpaint:
     @classmethod
     def INPUT_TYPES(s):
         return {"required":
-                    {    
+                    {
                         "inpaint": ("IMAGE",),
                         "original": ("IMAGE",),
                         "mask": ("MASK",),
@@ -494,9 +494,9 @@ class BlendInpaint:
                 blurred.append(blurred_mask[0])
 
                 result = torch.nn.functional.interpolate(
-                    inpaint[i][None,:,:,:].permute(0, 3, 1, 2), 
+                    inpaint[i][None,:,:,:].permute(0, 3, 1, 2),
                     size=(
-                        original[i].shape[0], 
+                        original[i].shape[0],
                         original[i].shape[1],
                     )
                 ).permute(0, 2, 3, 1).to(original.device).to(original.dtype)
@@ -507,21 +507,20 @@ class BlendInpaint:
                 y0 = origin[i][1].item()
 
                 if mask[i].shape[0] < height or mask[i].shape[1] < width:
-                    padded_mask = F.pad(input=mask[i], pad=(x0, width-x0-mask[i].shape[1], 
+                    padded_mask = F.pad(input=mask[i], pad=(x0, width-x0-mask[i].shape[1],
                                                             y0, height-y0-mask[i].shape[0]), mode='constant', value=0)
                 else:
                     padded_mask = mask[i]
                 blurred_mask = transform(padded_mask[None,None,:,:]).to(original.device).to(original.dtype)
                 blurred.append(blurred_mask[0][0])
 
-                result = F.pad(input=inpaint[i], pad=(0, 0, x0, width-x0-inpaint[i].shape[1], 
+                result = F.pad(input=inpaint[i], pad=(0, 0, x0, width-x0-inpaint[i].shape[1],
                                                       y0, height-y0-inpaint[i].shape[0]), mode='constant', value=0)
                 result = result[None,:,:,:].to(original.device).to(original.dtype)
 
+            blurred_mask = torch.nn.functional.interpolate(blurred_mask, size=(original[i].shape[0], original[i].shape[1]), mode='bilinear')
             ret.append(original[i] * (1.0 - blurred_mask[0][0][:,:,None]) + result[0] * blurred_mask[0][0][:,:,None])
-
         return (torch.stack(ret), torch.stack(blurred), )
-
 
 class CutForInpaint:
 
